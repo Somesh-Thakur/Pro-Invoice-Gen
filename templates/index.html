@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Invoice Generator</title>
+    <!-- FontAwesome for the watermark icon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg: #F3F4F6;
+            --sidebar-bg: #1F2937;
+            --sidebar-text: #F9FAFB;
+            --card-bg: #FFFFFF;
+            --text-main: #111827;
+            --border: #E5E7EB;
+            --radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f4f6;
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 300px;
+            background-color: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            display: flex;
+            flex-direction: column;
+            padding: 1rem;
+            border-right: 1px solid #374151;
+        }
+
+        .sidebar h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            color: #fff;
+            border-bottom: 1px solid #374151;
+            padding-bottom: 1rem;
+        }
+
+        .btn-new {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem;
+            border-radius: var(--radius);
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 1.5rem;
+            transition: background-color 0.2s;
+        }
+        .btn-new:hover { background-color: var(--primary-hover); }
+
+        .filter-group { margin-bottom: 1rem; }
+        .filter-group select {
+            width: 100%;
+            padding: 0.5rem;
+            border-radius: 4px;
+            background: #374151;
+            color: white;
+            border: 1px solid #4B5563;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+        }
+
+        .history-item {
+            background: #374151;
+            padding: 0.75rem;
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+        }
+        .history-item:hover { background: #4B5563; }
+        .history-item.proforma { border-left-color: #F59E0B; }
+        .history-item.tax { border-left-color: #10B981; }
+        
+        .history-item .h-title { font-weight: bold; margin-bottom: 0.2rem; }
+        .history-item .h-sub { color: #9CA3AF; display: flex; justify-content: space-between;}
+
+        .btn-export {
+            background-color: #10B981;
+            color: white;
+            border: none;
+            padding: 0.75rem;
+            border-radius: var(--radius);
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-export:hover { background-color: #059669; }
+
+        /* --- MAIN WORKSPACE --- */
+        .main-workspace {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .controls-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin: 20px;
+            margin-bottom: 30px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .form-grid .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .control-group label { display: block; font-size: 0.75rem; font-weight: bold; margin-bottom: 0.25rem; color: #4B5563; }
+        .control-group input, .control-group select, .control-group textarea {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 0.875rem;
+        }
+        .control-group input:focus, .control-group select:focus, .control-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+        }
+
+        .btn-save-print {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: var(--radius);
+            font-weight: bold;
+            cursor: pointer;
+            float: right;
+        }
+        .btn-save-print:hover { background-color: var(--primary-hover); }
+
+        /* --- INVOICE PREVIEW CONTAINER --- */
+        .preview-area {
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .invoice-paper {
+            width: 100%;
+            max-width: 800px;
+            background: white;
+            border: 2px solid black;
+            padding: 20px; /* Internal padding */
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        /* --- STRICT PRINT CSS --- */
+        @media print {
+            @page {
+                margin: 0;
+                size: auto;
+            }
+            body {
+                padding: 0;
+                margin: 0;
+                background: white;
+                display: block;
+            }
+            .sidebar, .controls-panel, #update-banner {
+                display: none !important;
+            }
+            .preview-area {
+                padding: 0;
+                background: transparent;
+                display: block;
+            }
+            .invoice-paper {
+                box-shadow: none;
+                margin: 0 auto;
+                height: 295mm; /* A4 height approx */
+                box-sizing: border-box;
+                border: 2px solid black;
+                display: flex;
+                flex-direction: column;
+            }
+            #template1, #template2 { flex: 1; display: flex; flex-direction: column; }
+            .t1-table { height: 100%; }
+        }
+
+        /* --- TEMPLATE 1 (GST) STYLES --- */
+        .t1-container { display: none; }
+        .t1-header { text-align: left; margin-bottom: 10px; }
+        .t1-header h1 { font-size: 20px; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; }
+        .t1-header p { font-size: 12px; margin-bottom: 2px; }
+        
+        .t1-title {
+            text-align: center;
+            font-weight: bold;
+            font-size: 16px;
+            border-top: 1px solid black;
+            border-bottom: 1px solid black;
+            padding: 5px 0;
+            margin-bottom: 10px;
+        }
+
+        .t1-client-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+        .t1-client-left, .t1-client-right { width: 48%; }
+        .t1-client-right { text-align: right; }
+        .t1-info-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+        
+        .t1-table-wrapper { width: 100%; margin-bottom: 10px; }
+        .t1-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .t1-table th, .t1-table td {
+            border: 1px solid black;
+            padding: 5px;
+            vertical-align: top;
+        }
+        .t1-table th { text-align: center; font-weight: bold; }
+        
+        /* Math box integration */
+        .t1-math-cell { padding: 0 !important; }
+        .t1-math-inner-table {
+            width: 100%;
+            border-collapse: collapse;
+            height: 100%;
+        }
+        .t1-math-inner-table td {
+            border: none;
+            border-bottom: 1px solid black;
+            text-align: right;
+            padding: 5px;
+            white-space: nowrap;
+        }
+        .t1-math-inner-table tr:last-child td { border-bottom: none; font-weight: bold; }
+        
+        .t1-in-words {
+            border: 1px solid black;
+            border-top: none; /* attaches to table above */
+            padding: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        /* --- TEMPLATE 2 (NON-GST) STYLES --- */
+        .t2-container { display: none; }
+        .t2-header { text-align: left; margin-bottom: 20px; }
+        .t2-header h1 { font-size: 22px; font-weight: bold; margin-bottom: 5px; text-transform: uppercase; }
+        .t2-header p { font-size: 12px; margin-bottom: 2px; }
+
+        .t2-client-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+        
+        .t2-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+        .t2-table th, .t2-table td {
+            border: 1px solid black;
+            padding: 8px;
+            vertical-align: top;
+        }
+        .t2-total-row td {
+            border-top: 1px solid black;
+            font-weight: bold;
+        }
+        .t2-declaration {
+            border: 1px solid black;
+            padding: 8px;
+            font-size: 11px;
+            text-align: justify;
+            margin-bottom: 10px;
+        }
+
+        /* --- COMMON FOOTER (Signatures) --- */
+        .footer-area {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-top: 20px;
+            position: relative;
+        }
+        .bank-details { width: 50%; }
+        .bank-details p { margin-bottom: 3px; }
+        
+        .signature-box {
+            width: 40%;
+            text-align: right;
+            position: relative;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+        
+        .watermark-icon {
+            position: absolute;
+            right: 10px;
+            bottom: 20px;
+            font-size: 50px;
+            color: red;
+            opacity: 0.08;
+            z-index: 1;
+        }
+        
+        .sig-text {
+            position: relative;
+            z-index: 2;
+            font-weight: bold;
+        }
+        .sig-time {
+            position: relative;
+            z-index: 2;
+            font-size: 10px;
+            color: #4B5563;
+        }
+
+        .jurisdiction {
+            text-align: center;
+            font-size: 10px;
+            margin-top: 15px;
+            font-style: italic;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <h2>Invoices</h2>
+        <button class="btn-new" onclick="resetForm()">+ Create New Invoice</button>
+        
+        <div class="filter-group">
+            <select id="historyFilter" onchange="loadHistory()">
+                <option value="All">All Invoices</option>
+                <option value="Tax Invoice">Normal (Tax)</option>
+                <option value="Proforma">Proforma</option>
+            </select>
+        </div>
+
+        <div class="history-list" id="historyList">
+            <!-- Populated via JS -->
+        </div>
+
+        <button class="btn-export" onclick="exportExcel()"><i class="fa-solid fa-file-excel"></i> Export Excel Backup</button>
+    </div>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="main-workspace">
+        
+        <!-- OTA UPDATE BANNER -->
+        <div id="update-banner" style="display: none; background: #2563eb; color: white; text-align: center; padding: 10px; font-weight: bold; position: sticky; top: 0; z-index: 9999;">
+            A new version (<span id="update-version"></span>) is available! 
+            <a id="update-url" href="#" target="_blank" style="color: #ffeb3b; text-decoration: underline; margin-left: 10px;">Download Now</a>
+        </div>
+
+        <!-- Controls Panel -->
+        <div class="controls-panel">
+            <div class="form-grid">
+                <div class="control-group">
+                    <label>Company</label>
+                    <select id="ctrl-company" onchange="changeCompany()"></select>
+                </div>
+                <div class="control-group">
+                    <label>Invoice Type</label>
+                    <select id="ctrl-type" onchange="updateView()">
+                        <option value="Tax Invoice">Tax Invoice</option>
+                        <option value="Proforma">Proforma</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Template</label>
+                    <select id="ctrl-template" onchange="updateView()">
+                        <option value="1">Template 1 (GST)</option>
+                        <option value="2">Template 2 (Non-GST)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Signature Mode</label>
+                    <select id="ctrl-sig" onchange="updateView()">
+                        <option value="On">Digital Sign On</option>
+                        <option value="Off">Physical Sign Off</option>
+                    </select>
+                </div>
+            
+                <div class="control-group">
+                    <label>Client Name</label>
+                    <input type="text" id="ctrl-client-name" list="clientList" onchange="autoFillClient()" oninput="updateView()">
+                    <datalist id="clientList"></datalist>
+                </div>
+                <div class="control-group">
+                    <label>Client GSTN</label>
+                    <input type="text" id="ctrl-client-gstn" oninput="updateView()">
+                </div>
+                <div class="control-group">
+                    <label>Client Phone</label>
+                    <input type="text" id="ctrl-client-phone" oninput="updateView()">
+                </div>
+                <div class="control-group">
+                    <label>Client PAN</label>
+                    <input type="text" id="ctrl-client-pan" oninput="updateView()">
+                </div>
+                <div class="control-group">
+                    <label>Invoice Prefix</label>
+                    <input type="text" id="ctrl-prefix" oninput="updateView()">
+                </div>
+                <div class="control-group">
+                    <label>Invoice Number</label>
+                    <input type="text" id="ctrl-inv-no" oninput="updateView()">
+                </div>
+
+                <div class="control-group full-width">
+                    <label>Client Address</label>
+                    <textarea id="ctrl-client-address" rows="2" oninput="updateView()"></textarea>
+                </div>
+                <div class="control-group full-width">
+                    <label>Description of Service</label>
+                    <textarea id="ctrl-desc" rows="2" oninput="updateView()">Professional fees towards services rendered.</textarea>
+                </div>
+                <div class="control-group full-width">
+                    <label>Property Details</label>
+                    <textarea id="ctrl-property" rows="1" oninput="updateView()"></textarea>
+                </div>
+
+                <div class="control-group">
+                    <label>Invoice Date</label>
+                    <input type="date" id="ctrl-date" oninput="updateView()">
+                </div>
+                <div class="control-group">
+                    <label>Base Amount (₹)</label>
+                    <input type="number" id="ctrl-base" oninput="updateView()">
+                </div>
+            </div>
+
+            <button class="btn-save-print" onclick="saveAndPrint()">Save & Print</button>
+            <div style="clear: both;"></div>
+        </div>
+
+        <!-- Preview Area -->
+        <div class="preview-area">
+            <div class="invoice-paper" id="invoicePaper">
+                
+                <!-- TEMPLATE 1 -->
+                <div class="t1-container" id="template1">
+                    <table style="width: 100%; border-collapse: collapse; border: 2px solid black;">
+                        <!-- ROW 1: Company Header -->
+                        <tr>
+                            <td colspan="3" style="border-bottom: 1px solid black; padding: 10px;">
+                                <div style="margin:0;">
+                                    <h1 id="t1-company-name" style="font-size: 20px; font-weight: bold; margin-bottom: 4px; text-transform: uppercase;">COMPANY NAME</h1>
+                                    <p id="t1-company-address" style="font-size: 12px; margin-bottom: 2px;">Address</p>
+                                    <p style="font-size: 12px; margin-bottom: 2px;"><strong>RERA No:</strong> <span id="t1-company-rera"></span> | <strong>Phone:</strong> <span id="t1-company-phone"></span></p>
+                                    <p style="font-size: 12px; margin-bottom: 2px;"><strong>GSTIN:</strong> <span id="t1-company-gstn"></span> | <strong>PAN:</strong> <span id="t1-company-pan"></span></p>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- ROW 2: Tax Invoice Title -->
+                        <tr>
+                            <td colspan="3" style="border-bottom: 1px solid black; text-align: center; font-weight: bold; font-size: 16px; padding: 5px 0;">
+                                <span id="t1-doc-title">TAX INVOICE</span>
+                            </td>
+                        </tr>
+                        <!-- ROW 3: Client Info & Invoice Details -->
+                        <tr>
+                            <td colspan="2" style="border-bottom: 1px solid black; border-right: 1px solid black; padding: 10px; font-size: 12px;">
+                                <div style="margin:0;">
+                                    <strong>M/s.</strong> <span id="t1-c-name"></span><br>
+                                    <span id="t1-c-address"></span><br>
+                                    <strong>GSTIN:</strong> <span id="t1-c-gstn"></span>
+                                </div>
+                            </td>
+                            <td style="border-bottom: 1px solid black; padding: 10px; font-size: 12px;">
+                                <div id="t1-inv-details-block" style="text-align: right; margin:0;">
+                                    <div style="margin-bottom: 4px;"><span>Invoice No:</span> <strong id="t1-i-no"></strong></div>
+                                    <div style="margin-bottom: 4px;"><span>Date:</span> <strong id="t1-i-date"></strong></div>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- ROW 4: Headers -->
+                        <tr>
+                            <th style="border-bottom: 1px solid black; border-right: 1px solid black; padding: 5px; text-align: center; font-size: 12px; width: 10%;">Sr. No.</th>
+                            <th style="border-bottom: 1px solid black; border-right: 1px solid black; padding: 5px; text-align: center; font-size: 12px; width: 60%;">Particulars</th>
+                            <th style="border-bottom: 1px solid black; padding: 5px; text-align: center; font-size: 12px; width: 30%;">Amount</th>
+                        </tr>
+                        <!-- ROW 5: Data & Math -->
+                        <tr>
+                            <td style="border-right: 1px solid black; padding: 10px; vertical-align: top; text-align: center;">1</td>
+                            <td style="border-right: 1px solid black; padding: 10px; vertical-align: top;">
+                                <div style="min-height: 250px;">
+                                    <strong>Description of Service provided:</strong><br>
+                                    <span id="t1-desc"></span><br><br>
+                                    <span id="t1-property"></span>
+                                </div>
+                            </td>
+                            <td style="padding: 10px; vertical-align: top; text-align: right;">
+                                <span id="t1-base-amt">0.00</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="border-right: 1px solid black; border-top: 1px solid black;"></td>
+                            <td style="border-right: 1px solid black; border-top: 1px solid black; padding: 10px; font-size: 11px;">
+                                Goods & Service tax (GST): (A+B=18%)<br>
+                                A) CGST @ 9%<br>
+                                B) SGST @ 9%
+                            </td>
+                            <td style="border-top: 1px solid black; padding: 0; vertical-align: bottom;">
+                                <table style="width: 100%; border-collapse: collapse;">
+                                    <tr>
+                                        <td style="padding: 2px 10px; text-align: right; border-bottom: 1px solid black;"><span id="t1-cgst">0.00</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 2px 10px; text-align: right; border-bottom: 1px solid black;"><span id="t1-sgst">0.00</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 2px 10px; text-align: right; font-weight: bold;"><span id="t1-total">0.00</span></td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <!-- ROW 6: Amount in Words -->
+                        <tr>
+                            <td colspan="3" style="border-top: 1px solid black; border-bottom: 1px solid black; padding: 5px 10px; font-weight: bold; font-size: 12px;" id="t1-words-container">
+                                Amount in words: <span id="t1-words">Rupees Zero Only.</span>
+                            </td>
+                        </tr>
+                        <!-- ROW 7: Footer (Bank Details & Sign) -->
+                        <tr>
+                            <td colspan="3" style="padding: 10px;">
+                                <div class="footer-area" style="display: flex; justify-content: space-between; font-size: 12px; position: relative;">
+                                    <div class="bank-details" style="width: 50%;">
+                                        <p style="margin-bottom: 3px;"><strong>Bank Details:</strong></p>
+                                        <p style="margin-bottom: 3px;">Bank Name: <span class="f-bank"></span></p>
+                                        <p style="margin-bottom: 3px;">Account No: <span class="f-acc"></span></p>
+                                        <p style="margin-bottom: 3px;">IFSC Code: <span class="f-ifsc"></span></p>
+                                    </div>
+                                    <div class="signature-box" style="width: 40%; text-align: right; position: relative; min-height: 80px; display: flex; flex-direction: column; justify-content: flex-end;">
+                                        <i class="fa-solid fa-handshake watermark-icon"></i>
+                                        <div style="position: relative; z-index: 2;">
+                                            <div class="sig-text">Digitally signed by <span class="f-short-name"></span><br><span class="signature-timestamp" style="font-size: 10px;"></span></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="jurisdiction" style="text-align: center; font-size: 10px; margin-top: 15px; font-style: italic;">Subject to Pune Jurisdiction</div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- TEMPLATE 2 -->
+                <table id="template2" style="width: 100%; border-collapse: collapse; border: 2px solid black; display: none;">
+                    <tr>
+                        <td colspan="2" style="border-bottom: 1px solid black; padding: 10px;">
+                            <h2 style="margin: 0; font-size: 22px; text-transform: uppercase;" id="t2-company-name">COMPANY NAME</h2>
+                            <div style="font-size: 12px; margin-top: 5px;">
+                                <span id="t2-company-address">Address</span><br>
+                                <strong>PAN:</strong> <span id="t2-company-pan">PAN</span> | <strong>Phone:</strong> <span id="t2-company-phone">Phone</span>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="border-bottom: 1px solid black; text-align: center; font-weight: bold; font-size: 16px; padding: 5px;">
+                            INVOICE
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="border-bottom: 1px solid black; border-right: 1px solid black; padding: 10px; width: 65%; vertical-align: top;">
+                            <strong>To,</strong><br>
+                            <strong id="t2-c-name">Client Name</strong><br>
+                            <span id="t2-c-address">Client Address</span>
+                        </td>
+                        <td style="border-bottom: 1px solid black; padding: 10px; width: 35%; vertical-align: top; text-align: right;">
+                            <strong>Bill No:</strong> <span id="t2-i-no">001</span><br>
+                            <strong>Date:</strong> <span id="t2-i-date">DD-MM-YYYY</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th style="border-bottom: 1px solid black; border-right: 1px solid black; padding: 5px 10px; text-align: left;">For Professional Services Rendered As Under</th>
+                        <th style="border-bottom: 1px solid black; padding: 5px 10px; text-align: right;">Amount (₹)</th>
+                    </tr>
+                    <tr>
+                        <td style="border-bottom: 1px solid black; border-right: 1px solid black; padding: 10px; vertical-align: top;">
+                            <div style="min-height: 250px;">
+                                <strong>Description of Service provided:</strong><br>
+                                <span id="t2-desc"></span><br><br>
+                                <span id="t2-property"></span>
+                            </div>
+                        </td>
+                        <td style="border-bottom: 1px solid black; padding: 10px; vertical-align: top; text-align: right;">
+                            <span id="t2-base-amt">0.00</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="border-bottom: 1px solid black; border-right: 1px solid black; padding: 5px 10px; font-weight: bold; font-size: 12px;">
+                            Amount in words: <span id="t2-words">Rupees Zero Only.</span>
+                        </td>
+                        <td style="border-bottom: 1px solid black; padding: 5px 10px; text-align: right; font-weight: bold;">
+                            <span id="t2-total">0.00</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="border-bottom: 1px solid black; padding: 10px; font-size: 10px; text-align: justify;">
+                            <strong>Declaration:</strong> We hereby declare that our turnover during the previous financial year was less than Rs. 20 Lakhs. Hence, we are not required to be registered under the Goods and Services Tax (GST) Act.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="padding: 10px;">
+                            <div class="footer-area" style="display: flex; justify-content: space-between; align-items: flex-end;">
+                                <div style="font-size: 11px;">
+                                    <strong>Bank Details:</strong><br>
+                                    Bank Name: <span class="f-bank"></span><br>
+                                    Account No: <span class="f-acc"></span><br>
+                                    IFSC Code: <span class="f-ifsc"></span>
+                                </div>
+                                <div class="signature-box" style="text-align: right; position: relative;">
+                                    <div>
+                                        <strong style="font-size: 11px;">Digitally signed by <span class="f-short-name"></span></strong><br>
+                                        <span class="signature-timestamp" style="font-size: 9px;"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="text-align: center; font-size: 9px; margin-top: 15px; font-style: italic;">Subject to Pune Jurisdiction</div>
+                        </td>
+                    </tr>
+                </table>
+
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let configs = [];
+        let currentConfig = null;
+        let isSaved = false;
+        let savedTimestamp = "";
+        let clientsList = [];
+
+        // Number to Words (Indian System)
+        function numberToWords(num) {
+            if (num === 0) return "Zero";
+            
+            const a = ['', 'One ', 'Two ', 'Three ', 'Four ', 'Five ', 'Six ', 'Seven ', 'Eight ', 'Nine ', 'Ten ', 'Eleven ', 'Twelve ', 'Thirteen ', 'Fourteen ', 'Fifteen ', 'Sixteen ', 'Seventeen ', 'Eighteen ', 'Nineteen '];
+            const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+            const formatTens = (n) => {
+                if (n < 20) return a[n] || '';
+                const tens = b[Math.floor(n / 10)] || '';
+                const units = (n % 10 !== 0) ? ' ' + (a[n % 10] || '') : ' ';
+                return tens + units;
+            };
+
+            let words = "";
+            let cr = Math.floor(num / 10000000);
+            num -= cr * 10000000;
+            let lk = Math.floor(num / 100000);
+            num -= lk * 100000;
+            let th = Math.floor(num / 1000);
+            num -= th * 1000;
+            let hd = Math.floor(num / 100);
+            num -= hd * 100;
+
+            if (cr > 0) words += formatTens(cr) + "Crore ";
+            if (lk > 0) words += formatTens(lk) + "Lakh ";
+            if (th > 0) words += formatTens(th) + "Thousand ";
+            if (hd > 0) words += formatTens(hd) + "Hundred ";
+            if (num > 0) {
+                if (words !== "") words += "and ";
+                words += formatTens(num);
+            }
+            return words.trim() + " Only";
+        }
+
+        // Enter key traversal (skip textareas)
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                if (e.target.tagName.toLowerCase() === 'textarea') return; // let textareas newline
+                e.preventDefault();
+                const inputs = Array.from(document.querySelectorAll('.controls-panel input, .controls-panel select'));
+                const index = inputs.indexOf(e.target);
+                if (index > -1 && index < inputs.length - 1) {
+                    inputs[index + 1].focus();
+                }
+            }
+        });
+
+        async function init() {
+            const res = await fetch('/api/config');
+            configs = await res.json();
+            
+            const companySelect = document.getElementById('ctrl-company');
+            configs.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.shortName;
+                opt.textContent = c.shortName;
+                companySelect.appendChild(opt);
+            });
+
+            // Set today's date
+            document.getElementById('ctrl-date').valueAsDate = new Date();
+
+            await loadClients();
+            await changeCompany();
+            loadHistory();
+        }
+
+        async function loadClients() {
+            try {
+                const res = await fetch('/api/clients');
+                clientsList = await res.json();
+                const list = document.getElementById('clientList');
+                list.innerHTML = '';
+                clientsList.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c['Client Name'];
+                    list.appendChild(opt);
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        function autoFillClient() {
+            const val = document.getElementById('ctrl-client-name').value;
+            const client = clientsList.find(c => c['Client Name'] === val);
+            if (client) {
+                document.getElementById('ctrl-client-address').value = client['Address'] || '';
+                document.getElementById('ctrl-client-gstn').value = client['GSTIN'] || '';
+                document.getElementById('ctrl-client-phone').value = client['Phone'] || '';
+                document.getElementById('ctrl-client-pan').value = client['PAN'] || '';
+                updateView();
+            }
+        }
+
+        async function changeCompany() {
+            const shortName = document.getElementById('ctrl-company').value;
+            currentConfig = configs.find(c => c.shortName === shortName);
+            
+            document.getElementById('ctrl-prefix').value = currentConfig.prefix;
+            
+            // Fetch next invoice number
+            const res = await fetch(`/api/invoice-number/${shortName}`);
+            const data = await res.json();
+            document.getElementById('ctrl-inv-no').value = data.next_number;
+
+            isSaved = false;
+            updateView();
+            loadHistory();
+        }
+
+        function getLiveTimestamp() {
+            if (isSaved) return savedTimestamp;
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            const hh = String(now.getHours()).padStart(2, '0');
+            const min = String(now.getMinutes()).padStart(2, '0');
+            const ss = String(now.getSeconds()).padStart(2, '0');
+            return `${yyyy}.${mm}.${dd} ${hh}:${min}:${ss} +05'30'`;
+        }
+
+        function updateView() {
+            if (!currentConfig) return;
+
+            const type = document.getElementById('ctrl-type').value;
+            const template = document.getElementById('ctrl-template').value;
+            const sigMode = document.getElementById('ctrl-sig').value;
+            
+            const cName = document.getElementById('ctrl-client-name').value;
+            const cGstn = document.getElementById('ctrl-client-gstn').value;
+            const prefix = document.getElementById('ctrl-prefix').value;
+            const invNo = document.getElementById('ctrl-inv-no').value;
+            const dateStr = document.getElementById('ctrl-date').value;
+            
+            // Format Date to DD-MM-YYYY
+            let displayDate = "";
+            if (dateStr) {
+                const parts = dateStr.split('-');
+                displayDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+            }
+
+            const address = document.getElementById('ctrl-client-address').value.replace(/\n/g, '<br>');
+            const desc = document.getElementById('ctrl-desc').value.replace(/\n/g, '<br>');
+            const property = document.getElementById('ctrl-property').value.replace(/\n/g, '<br>');
+            const baseAmt = parseFloat(document.getElementById('ctrl-base').value) || 0;
+
+            const fullInvNo = `${prefix}-${invNo}`;
+            const isProforma = type === 'Proforma';
+
+            // Show/Hide Templates
+            document.getElementById('template1').style.display = template === "1" ? "block" : "none";
+            document.getElementById('template2').style.display = template === "2" ? "block" : "none";
+
+            // Update common footer
+            document.querySelectorAll('.f-bank').forEach(e => e.innerText = currentConfig.bankName);
+            document.querySelectorAll('.f-acc').forEach(e => e.innerText = currentConfig.accountNo);
+            document.querySelectorAll('.f-ifsc').forEach(e => e.innerText = currentConfig.ifsc);
+            document.querySelectorAll('.f-short-name').forEach(e => e.innerText = currentConfig.shortName);
+            
+            if (!isSaved) {
+                document.querySelectorAll('.signature-timestamp').forEach(e => {
+                    e.innerText = `Live Timestamp: ${getLiveTimestamp()}`;
+                });
+            }
+
+            document.querySelectorAll('.signature-box').forEach(sigBox => {
+                if (sigMode === 'Off') {
+                    sigBox.style.visibility = 'hidden';
+                } else {
+                    sigBox.style.visibility = 'visible';
+                }
+            });
+
+            if (template === "1") {
+                document.getElementById('t1-company-name').innerText = currentConfig.legalName;
+                document.getElementById('t1-company-address').innerText = currentConfig.address;
+                document.getElementById('t1-company-rera').innerText = currentConfig.rera || 'N/A';
+                document.getElementById('t1-company-phone').innerText = currentConfig.phone;
+                document.getElementById('t1-company-gstn').innerText = currentConfig.gstn || 'N/A';
+                document.getElementById('t1-company-pan').innerText = currentConfig.pan;
+
+                document.getElementById('t1-doc-title').innerText = isProforma ? "PROFORMA TAX INVOICE" : "TAX INVOICE";
+                
+                document.getElementById('t1-c-name').innerText = cName;
+                document.getElementById('t1-c-address').innerHTML = address;
+                document.getElementById('t1-c-gstn').innerText = cGstn;
+                
+                document.getElementById('t1-inv-details-block').style.visibility = isProforma ? 'hidden' : 'visible';
+                document.getElementById('t1-i-no').innerText = fullInvNo;
+                document.getElementById('t1-i-date').innerText = displayDate;
+
+                document.getElementById('t1-desc').innerHTML = desc;
+                document.getElementById('t1-property').innerHTML = property;
+
+                // Math
+                const cgst = baseAmt * 0.09;
+                const sgst = baseAmt * 0.09;
+                const total = baseAmt + cgst + sgst;
+
+                document.getElementById('t1-base-amt').innerText = baseAmt.toFixed(2);
+                document.getElementById('t1-cgst').innerText = cgst.toFixed(2);
+                document.getElementById('t1-sgst').innerText = sgst.toFixed(2);
+                document.getElementById('t1-total').innerText = total.toFixed(2);
+                document.getElementById('t1-words').innerText = "Amount in words: Rupees " + numberToWords(Math.round(total));
+
+            } else {
+                // Template 2
+                document.getElementById('t2-company-name').innerText = currentConfig.legalName;
+                document.getElementById('t2-company-address').innerText = currentConfig.address;
+                document.getElementById('t2-company-pan').innerText = currentConfig.pan;
+                document.getElementById('t2-company-phone').innerText = currentConfig.phone;
+
+                document.getElementById('t2-doc-title').innerText = isProforma ? "PROFORMA INVOICE" : "INVOICE";
+
+                document.getElementById('t2-c-name').innerText = cName;
+                document.getElementById('t2-c-address').innerHTML = address;
+
+                document.getElementById('t2-inv-details-block').style.visibility = isProforma ? 'hidden' : 'visible';
+                document.getElementById('t2-i-no').innerText = fullInvNo;
+                document.getElementById('t2-i-date').innerText = displayDate;
+
+                document.getElementById('t2-desc').innerHTML = desc;
+                document.getElementById('t2-property').innerHTML = property;
+
+                document.getElementById('t2-base-amt').innerText = baseAmt.toFixed(2);
+                document.getElementById('t2-total').innerText = baseAmt.toFixed(2);
+                document.getElementById('t2-words').innerText = "Rupees " + numberToWords(Math.round(baseAmt));
+            }
+
+            // Auto update live timestamp if not saved
+            if (!isSaved) {
+                setTimeout(updateView, 1000);
+            }
+        }
+
+        async function saveAndPrint() {
+            if (isSaved) {
+                window.print();
+                return;
+            }
+
+            const type = document.getElementById('ctrl-type').value;
+            const template = document.getElementById('ctrl-template').value;
+            const baseAmt = parseFloat(document.getElementById('ctrl-base').value) || 0;
+            const cgst = template === "1" ? baseAmt * 0.09 : 0;
+            const sgst = template === "1" ? baseAmt * 0.09 : 0;
+            const total = baseAmt + cgst + sgst;
+
+            const payload = {
+                company_short_name: currentConfig.shortName,
+                is_proforma: type === 'Proforma',
+                invoice_no: document.getElementById('ctrl-prefix').value + '-' + document.getElementById('ctrl-inv-no').value,
+                date: document.getElementById('ctrl-date').value,
+                client_name: document.getElementById('ctrl-client-name').value,
+                client_gstn: document.getElementById('ctrl-client-gstn').value,
+                client_phone: document.getElementById('ctrl-client-phone').value,
+                client_pan: document.getElementById('ctrl-client-pan').value,
+                client_address: document.getElementById('ctrl-client-address').value,
+                base_amount: baseAmt,
+                cgst: cgst,
+                sgst: sgst,
+                total_amount: total,
+                template: `Template ${template}`
+            };
+
+            try {
+                const res = await fetch('/api/save-invoice', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await res.json();
+                
+                if (res.status === 400 && data.error) {
+                    alert(data.error); // Show Excel lock error
+                    return;
+                }
+                if (!res.ok || !data.success) {
+                    alert(data.error || "Error saving invoice.");
+                    return;
+                }
+
+                // EXACT LOGIC FROM USER PROMPT
+                const now = new Date();
+                const timestampStr = now.getFullYear() + '.' + 
+                    String(now.getMonth() + 1).padStart(2, '0') + '.' + 
+                    String(now.getDate()).padStart(2, '0') + ' ' + 
+                    String(now.getHours()).padStart(2, '0') + ':' + 
+                    String(now.getMinutes()).padStart(2, '0') + ':' + 
+                    String(now.getSeconds()).padStart(2, '0');
+
+                document.querySelectorAll('.signature-timestamp').forEach(e => {
+                    e.innerText = 'Live Timestamp: ' + timestampStr;
+                });
+
+                // Freeze timestamp
+                isSaved = true;
+                savedTimestamp = timestampStr;
+                updateView();
+
+                // Reload history and clients (in case of new client)
+                loadHistory();
+                await loadClients();
+
+                // Wait a tiny bit for DOM to update timestamp before printing
+                setTimeout(() => { window.print(); }, 100);
+
+            } catch (err) {
+                console.error(err);
+                alert("An unexpected error occurred.");
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('ctrl-client-name').value = '';
+            document.getElementById('ctrl-client-gstn').value = '';
+            document.getElementById('ctrl-client-address').value = '';
+            document.getElementById('ctrl-property').value = '';
+            document.getElementById('ctrl-base').value = '';
+            document.getElementById('ctrl-type').value = 'Tax Invoice';
+            changeCompany(); // Resets prefix and inv no correctly
+        }
+
+        async function loadHistory() {
+            if (!currentConfig) return;
+            const filter = document.getElementById('historyFilter').value;
+            
+            const res = await fetch(`/api/history?company=${currentConfig.shortName}`);
+            const data = await res.json();
+            
+            const list = document.getElementById('historyList');
+            list.innerHTML = '';
+            
+            data.forEach(inv => {
+                if (filter !== 'All' && inv['Type'] !== filter) return;
+                
+                const div = document.createElement('div');
+                div.className = `history-item ${inv['Type'] === 'Proforma' ? 'proforma' : 'tax'}`;
+                
+                let title = inv['Invoice No'];
+                if (inv['Type'] === 'Proforma') title = "Proforma (Saved)";
+                
+                div.innerHTML = `
+                    <div class="h-title">${title} - ₹${inv['Total Amount']}</div>
+                    <div class="h-sub">
+                        <span>${inv['Client Name'] || 'Unknown'}</span>
+                        <span>${inv['Date'] || ''}</span>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function exportExcel() {
+            window.location.href = '/api/export';
+        }
+
+        // Initialize on load
+        window.onload = init;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetch('/api/check-update')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.update_available) {
+                        document.getElementById('update-version').innerText = data.latest_version;
+                        document.getElementById('update-url').href = data.url;
+                        document.getElementById('update-banner').style.display = 'block';
+                    }
+                })
+                .catch(err => console.error("Update check failed:", err));
+        });
+    </script>
+</body>
+</html>

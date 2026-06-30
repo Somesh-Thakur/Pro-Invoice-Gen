@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup - Pro Invoice Generator</title>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg: #F3F4F6;
+            --card-bg: #FFFFFF;
+            --text-main: #111827;
+            --text-muted: #6B7280;
+            --border: #E5E7EB;
+            --radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            text-align: center;
+            color: var(--primary);
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+        }
+
+        input[type="number"],
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 1rem;
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: var(--radius);
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.15s ease-in-out;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .company-form {
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            background-color: #F9FAFB;
+        }
+
+        .company-form h3 {
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+            color: var(--primary);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.5rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .full-width {
+            grid-column: span 2;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h1>Pro Invoice Generator</h1>
+        <p class="subtitle">Initial Setup Wizard</p>
+
+        <div id="step1">
+            <div class="form-group">
+                <label for="companyCount">How many companies do you want to manage?</label>
+                <input type="number" id="companyCount" min="1" max="10" value="1">
+            </div>
+            <button onclick="generateForms()">Next Step</button>
+        </div>
+
+        <div id="step2" style="display: none;">
+            <div id="formsContainer"></div>
+            <button onclick="submitSetup()">Complete Setup & Initialize Database</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function generateForms() {
+        const count = document.getElementById('companyCount').value;
+        const container = document.getElementById('formsContainer');
+        container.innerHTML = ''; // Clear previous
+
+        for (let i = 1; i <= count; i++) {
+            const formHtml = `
+                <div class="company-form" id="company_${i}">
+                    <h3>Company ${i} Details</h3>
+                    <div class="grid">
+                        <div class="form-group full-width">
+                            <label>Full Legal Name</label>
+                            <input type="text" class="legalName" required placeholder="e.g. Acme Corporation Pvt Ltd">
+                        </div>
+                        <div class="form-group">
+                            <label>Short Name (No Spaces)</label>
+                            <input type="text" class="shortName" required placeholder="e.g. Acme">
+                        </div>
+                        <div class="form-group">
+                            <label>Invoice Prefix</label>
+                            <input type="text" class="prefix" required placeholder="e.g. ACM">
+                        </div>
+                        <div class="form-group full-width">
+                            <label>Full Address</label>
+                            <textarea class="address" rows="3" required placeholder="123 Business Road..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>GSTN</label>
+                            <input type="text" class="gstn" placeholder="Optional">
+                        </div>
+                        <div class="form-group">
+                            <label>PAN</label>
+                            <input type="text" class="pan" required>
+                        </div>
+                        <div class="form-group">
+                            <label>RERA No</label>
+                            <input type="text" class="rera" placeholder="Optional">
+                        </div>
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="text" class="phone" required>
+                        </div>
+                        <div class="form-group full-width">
+                            <label>Bank Name</label>
+                            <input type="text" class="bankName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Account No</label>
+                            <input type="text" class="accountNo" required>
+                        </div>
+                        <div class="form-group">
+                            <label>IFSC Code</label>
+                            <input type="text" class="ifsc" required>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML += formHtml;
+        }
+
+        document.getElementById('step1').style.display = 'none';
+        document.getElementById('step2').style.display = 'block';
+    }
+
+    async function submitSetup() {
+        const count = document.getElementById('companyCount').value;
+        const config = [];
+
+        for (let i = 1; i <= count; i++) {
+            const base = document.getElementById(`company_${i}`);
+            config.push({
+                legalName: base.querySelector('.legalName').value,
+                shortName: base.querySelector('.shortName').value.replace(/\s+/g, ''),
+                prefix: base.querySelector('.prefix').value,
+                address: base.querySelector('.address').value,
+                gstn: base.querySelector('.gstn').value,
+                pan: base.querySelector('.pan').value,
+                rera: base.querySelector('.rera').value,
+                phone: base.querySelector('.phone').value,
+                bankName: base.querySelector('.bankName').value,
+                accountNo: base.querySelector('.accountNo').value,
+                ifsc: base.querySelector('.ifsc').value
+            });
+        }
+
+        // Basic validation
+        if (config.some(c => !c.legalName || !c.shortName || !c.pan)) {
+            alert("Please fill all required fields (Legal Name, Short Name, PAN).");
+            return;
+        }
+
+        try {
+            const response = await fetch('/setup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(config)
+            });
+            
+            const result = await response.json();
+            if (result.success) {
+                window.location.href = '/';
+            } else {
+                alert("Error saving setup.");
+            }
+        } catch (error) {
+            console.error("Error:", error);
+            alert("An error occurred during setup.");
+        }
+    }
+</script>
+</body>
+</html>
