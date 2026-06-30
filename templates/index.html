@@ -388,6 +388,7 @@
         </div>
 
         <button class="btn-export" onclick="exportExcel()"><i class="fa-solid fa-file-excel"></i> Export Excel Backup</button>
+        <button class="btn-export" onclick="document.getElementById('reset-modal').style.display='flex'" style="background-color: #dc3545; color: white; border: none; margin-top: 10px;"><i class="fa-solid fa-trash"></i> Reset App Data</button>
     </div>
 
     <!-- MAIN WORKSPACE -->
@@ -487,105 +488,142 @@
                 
                 <!-- TEMPLATE 1 -->
                 <div class="t1-container" id="template1">
-                    <table style="width: 100%; border-collapse: collapse; border: 2px solid black;">
+                    <table style="width: 100%; border-collapse: collapse; border: 2px solid black; font-size: 12px;">
                         <!-- ROW 1: Company Header -->
                         <tr>
                             <td colspan="3" style="border-bottom: 1px solid black; padding: 10px;">
                                 <div style="margin:0;">
-                                    <h1 id="t1-company-name" style="font-size: 20px; font-weight: bold; margin-bottom: 4px; text-transform: uppercase;">COMPANY NAME</h1>
-                                    <p id="t1-company-address" style="font-size: 12px; margin-bottom: 2px;">Address</p>
-                                    <p style="font-size: 12px; margin-bottom: 2px;"><strong>RERA No:</strong> <span id="t1-company-rera"></span> | <strong>Phone:</strong> <span id="t1-company-phone"></span></p>
-                                    <p style="font-size: 12px; margin-bottom: 2px;"><strong>GSTIN:</strong> <span id="t1-company-gstn"></span> | <strong>PAN:</strong> <span id="t1-company-pan"></span></p>
+                                    <h1 id="t1-company-name" style="font-size: 24px; font-weight: bold; margin-bottom: 4px; text-transform: uppercase;">COMPANY NAME</h1>
+                                    <div style="font-size: 11px; margin-top: 5px;">
+                                        <span id="t1-company-address">Address</span><br>
+                                        <strong>RERA no:</strong> <span id="t1-company-rera"></span>, <strong>GSTN:</strong> <span id="t1-company-gstn"></span>, <strong>PAN:</strong> <span id="t1-company-pan"></span><br>
+                                        <strong>Phone:</strong> <span id="t1-company-phone"></span>
+                                    </div>
                                 </div>
                             </td>
                         </tr>
                         <!-- ROW 2: Tax Invoice Title -->
                         <tr>
-                            <td colspan="3" style="border-bottom: 1px solid black; text-align: center; font-weight: bold; font-size: 16px; padding: 5px 0;">
-                                <span id="t1-doc-title">TAX INVOICE</span>
+                            <td colspan="3" style="border-bottom: 1px solid black; text-align: center; font-weight: bold; font-size: 16px; padding: 5px; text-decoration: underline;" id="t1-doc-title">
+                                PROFORMA TAX INVOICE
                             </td>
                         </tr>
                         <!-- ROW 3: Client Info & Invoice Details -->
                         <tr>
-                            <td colspan="2" style="border-bottom: 1px solid black; border-right: 1px solid black; padding: 10px; font-size: 12px;">
-                                <div style="margin:0;">
-                                    <strong>M/s.</strong> <span id="t1-c-name"></span><br>
-                                    <span id="t1-c-address"></span><br>
-                                    <strong>GSTIN:</strong> <span id="t1-c-gstn"></span>
-                                </div>
+                            <td colspan="2" style="border-bottom: 1px solid black; border-right: 1px solid black; padding: 10px; width: 70%; vertical-align: top;">
+                                <strong>M/s</strong> &nbsp; <strong id="t1-c-name"></strong><br>
+                                <span style="font-size: 11px;" id="t1-c-address"></span><br>
+                                <strong style="font-size: 11px;">GSTN:</strong> <span style="font-size: 11px;" id="t1-c-gstn"></span>. <strong style="font-size: 11px;">Pan number:</strong> <span style="font-size: 11px;" id="t1-c-pan"></span>
                             </td>
-                            <td style="border-bottom: 1px solid black; padding: 10px; font-size: 12px;">
-                                <div id="t1-inv-details-block" style="text-align: right; margin:0;">
-                                    <div style="margin-bottom: 4px;"><span>Invoice No:</span> <strong id="t1-i-no"></strong></div>
-                                    <div style="margin-bottom: 4px;"><span>Date:</span> <strong id="t1-i-date"></strong></div>
-                                </div>
+                            <td style="border-bottom: 1px solid black; padding: 0; width: 30%; vertical-align: top;">
+                                <table style="width: 100%; height: 100%; border-collapse: collapse;">
+                                    <tr>
+                                        <td style="padding: 10px; border-bottom: 1px solid black; font-weight: bold;">
+                                            Inv. No.: <span style="font-weight: normal;" id="t1-i-no"></span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 10px; font-weight: bold;">
+                                            Inv. Date: <span style="font-weight: normal;" id="t1-i-date"></span>
+                                        </td>
+                                    </tr>
+                                </table>
                             </td>
                         </tr>
                         <!-- ROW 4: Headers -->
                         <tr>
-                            <th style="border-bottom: 1px solid black; border-right: 1px solid black; padding: 5px; text-align: center; font-size: 12px; width: 10%;">Sr. No.</th>
-                            <th style="border-bottom: 1px solid black; border-right: 1px solid black; padding: 5px; text-align: center; font-size: 12px; width: 60%;">Particulars</th>
-                            <th style="border-bottom: 1px solid black; padding: 5px; text-align: center; font-size: 12px; width: 30%;">Amount</th>
+                            <th style="border-bottom: 1px solid black; border-right: 1px solid black; padding: 5px; text-align: center; width: 10%;">Sr. No.</th>
+                            <th style="border-bottom: 1px solid black; border-right: 1px solid black; padding: 5px; text-align: center; width: 60%;">Particular</th>
+                            <th style="border-bottom: 1px solid black; padding: 5px; text-align: center; width: 30%;">Amount</th>
                         </tr>
-                        <!-- ROW 5: Data & Math -->
+                        <!-- ROW 5: Data -->
                         <tr>
-                            <td style="border-right: 1px solid black; padding: 10px; vertical-align: top; text-align: center;">1</td>
-                            <td style="border-right: 1px solid black; padding: 10px; vertical-align: top;">
+                            <td style="border-right: 1px solid black; border-bottom: 1px solid black; padding: 10px; text-align: center; vertical-align: top;">1</td>
+                            <td style="border-right: 1px solid black; border-bottom: 1px solid black; padding: 10px; vertical-align: top;">
                                 <div style="min-height: 250px;">
                                     <strong>Description of Service provided:</strong><br>
                                     <span id="t1-desc"></span><br><br>
                                     <span id="t1-property"></span>
                                 </div>
                             </td>
-                            <td style="padding: 10px; vertical-align: top; text-align: right;">
+                            <td style="padding: 10px; border-bottom: 1px solid black; vertical-align: top; text-align: right;">
                                 <span id="t1-base-amt">0.00</span>
                             </td>
                         </tr>
+                        <!-- ROW 6: GST Math -->
                         <tr>
-                            <td style="border-right: 1px solid black; border-top: 1px solid black;"></td>
-                            <td style="border-right: 1px solid black; border-top: 1px solid black; padding: 10px; font-size: 11px;">
-                                Goods & Service tax (GST): (A+B=18%)<br>
-                                A) CGST @ 9%<br>
-                                B) SGST @ 9%
+                            <td style="border-right: 1px solid black; border-bottom: 1px solid black;"></td>
+                            <td style="border-right: 1px solid black; border-bottom: 1px solid black; padding: 0;">
+                                <table style="width: 100%; height: 100%; border-collapse: collapse;">
+                                    <tr>
+                                        <td rowspan="4" style="padding: 10px; vertical-align: bottom; font-size: 11px;">
+                                            <u><strong>Goods & Service tax(GST):- ( A+B =18%)</strong></u><br>
+                                            A) Central Goods & Service tax(CGST):- 9%<br>
+                                            B) State Goods & Service tax(SGST): - 9%
+                                        </td>
+                                        <td style="border-left: 1px solid black; border-bottom: 1px solid black; padding: 5px 10px; text-align: right; font-size: 11px; width: 80px;">Amount</td>
+                                    </tr>
+                                    <tr><td style="border-left: 1px solid black; border-bottom: 1px solid black; padding: 5px 10px; text-align: right; font-size: 11px;">9%</td></tr>
+                                    <tr><td style="border-left: 1px solid black; border-bottom: 1px solid black; padding: 5px 10px; text-align: right; font-size: 11px;">9%</td></tr>
+                                    <tr><td style="border-left: 1px solid black; padding: 5px 10px; text-align: right; font-weight: bold; font-size: 11px;">Total</td></tr>
+                                </table>
                             </td>
-                            <td style="border-top: 1px solid black; padding: 0; vertical-align: bottom;">
-                                <table style="width: 100%; border-collapse: collapse;">
-                                    <tr>
-                                        <td style="padding: 2px 10px; text-align: right; border-bottom: 1px solid black;"><span id="t1-cgst">0.00</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td style="padding: 2px 10px; text-align: right; border-bottom: 1px solid black;"><span id="t1-sgst">0.00</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td style="padding: 2px 10px; text-align: right; font-weight: bold;"><span id="t1-total">0.00</span></td>
-                                    </tr>
+                            <td style="padding: 0; border-bottom: 1px solid black; vertical-align: bottom;">
+                                <table style="width: 100%; height: 100%; border-collapse: collapse;">
+                                    <tr><td style="padding: 5px 10px; text-align: right; border-bottom: 1px solid black; font-size: 11px;"><span id="t1-base-amt-repeat">0.00</span></td></tr>
+                                    <tr><td id="t1-cgst" style="padding: 5px 10px; text-align: right; border-bottom: 1px solid black; font-size: 11px;">0.00</td></tr>
+                                    <tr><td id="t1-sgst" style="padding: 5px 10px; text-align: right; border-bottom: 1px solid black; font-size: 11px;">0.00</td></tr>
+                                    <tr><td id="t1-total" style="padding: 5px 10px; text-align: right; font-weight: bold; font-size: 11px;">0.00</td></tr>
                                 </table>
                             </td>
                         </tr>
-                        <!-- ROW 6: Amount in Words -->
+                        <!-- ROW 7: In Words -->
                         <tr>
-                            <td colspan="3" style="border-top: 1px solid black; border-bottom: 1px solid black; padding: 5px 10px; font-weight: bold; font-size: 12px;" id="t1-words-container">
-                                Amount in words: <span id="t1-words">Rupees Zero Only.</span>
+                            <td colspan="3" style="border-bottom: 1px solid black; padding: 5px 10px; font-weight: bold; font-size: 12px;">
+                                In Words: &nbsp; <span style="font-weight: normal;" id="t1-words"></span>
                             </td>
                         </tr>
-                        <!-- ROW 7: Footer (Bank Details & Sign) -->
+                        <!-- ROW 8: Footer -->
                         <tr>
-                            <td colspan="3" style="padding: 10px;">
-                                <div class="footer-area" style="display: flex; justify-content: space-between; font-size: 12px; position: relative;">
-                                    <div class="bank-details" style="width: 50%;">
-                                        <p style="margin-bottom: 3px;"><strong>Bank Details:</strong></p>
-                                        <p style="margin-bottom: 3px;">Bank Name: <span class="f-bank"></span></p>
-                                        <p style="margin-bottom: 3px;">Account No: <span class="f-acc"></span></p>
-                                        <p style="margin-bottom: 3px;">IFSC Code: <span class="f-ifsc"></span></p>
-                                    </div>
-                                    <div class="signature-box" style="width: 40%; text-align: right; position: relative; min-height: 80px; display: flex; flex-direction: column; justify-content: flex-end;">
-                                        <i class="fa-solid fa-handshake watermark-icon"></i>
-                                        <div style="position: relative; z-index: 2;">
-                                            <div class="sig-text">Digitally signed by <span class="f-short-name"></span><br><span class="signature-timestamp" style="font-size: 10px;"></span></div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="jurisdiction" style="text-align: center; font-size: 10px; margin-top: 15px; font-style: italic;">Subject to Pune Jurisdiction</div>
+                            <td colspan="3" style="padding: 0;">
+                                <table style="width: 100%; border-collapse: collapse;">
+                                    <tr>
+                                        <td style="width: 50%; padding: 10px; border-right: 1px solid black; vertical-align: top;">
+                                            <u style="font-weight: bold; font-size: 12px;">Bank Details:</u><br>
+                                            <table style="width: 100%; font-size: 11px; margin-top: 5px;">
+                                                <tr><td style="width: 50px; padding: 2px 0;">Name:</td><td class="f-short-name"></td></tr>
+                                                <tr><td style="padding: 2px 0;">Bank:</td><td class="f-bank"></td></tr>
+                                                <tr><td style="padding: 2px 0; vertical-align: top;">Branch:</td><td class="f-branch"></td></tr>
+                                                <tr><td style="padding: 2px 0;">A/c:</td><td class="f-acc"></td></tr>
+                                                <tr><td style="padding: 2px 0;">IFSC:</td><td class="f-ifsc"></td></tr>
+                                            </table>
+                                        </td>
+                                        <td style="width: 50%; padding: 10px; vertical-align: top; text-align: center; position: relative;">
+                                            <div style="font-size: 14px; text-align: left; padding-left: 20px;">
+                                                For <span class="f-short-name" style="text-transform: uppercase;"></span>
+                                            </div>
+                                            
+                                            <div style="margin-top: 20px; display: flex; justify-content: space-around; align-items: center; text-align: left;">
+                                                <div style="font-size: 20px; font-weight: normal; color: #4B5563;">
+                                                    <span class="f-short-name" style="display: block; width: 100px;"></span>
+                                                </div>
+                                                <div style="font-size: 10px; line-height: 1.2;">
+                                                    <div class="sig-text">Digitally signed<br>by <span class="f-short-name"></span><br>Date: <span class="signature-timestamp"></span></div>
+                                                </div>
+                                            </div>
+
+                                            <div style="text-align: left; padding-left: 20px; font-size: 16px; margin-top: 20px;">
+                                                <span class="f-short-name"></span><br>
+                                                <span style="font-size: 12px;">(Proprietor)</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="2" style="border-top: 1px solid black; text-align: center; font-size: 10px; padding: 3px;">
+                                            Subject to PUNE Jurisdiction
+                                        </td>
+                                    </tr>
+                                </table>
                             </td>
                         </tr>
                     </table>
@@ -881,10 +919,11 @@
                 const total = baseAmt + cgst + sgst;
 
                 document.getElementById('t1-base-amt').innerText = baseAmt.toFixed(2);
+                document.getElementById('t1-base-amt-repeat').innerText = baseAmt.toFixed(2);
                 document.getElementById('t1-cgst').innerText = cgst.toFixed(2);
                 document.getElementById('t1-sgst').innerText = sgst.toFixed(2);
                 document.getElementById('t1-total').innerText = total.toFixed(2);
-                document.getElementById('t1-words').innerText = "Amount in words: Rupees " + numberToWords(Math.round(total));
+                document.getElementById('t1-words').innerText = "Rupees " + numberToWords(Math.round(total)) + " Only.";
 
             } else {
                 // Template 2
@@ -1054,6 +1093,53 @@
                 })
                 .catch(err => console.error("Update check failed:", err));
         });
+    </script>
+
+    <!-- RESET MODAL -->
+    <div id="reset-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; justify-content: center; align-items: center;">
+        <div style="background: white; padding: 25px; border-radius: 8px; max-width: 400px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            <h3 style="color: #dc3545; margin-top: 0; font-family: 'Inter', sans-serif;">⚠️ Reset Everything?</h3>
+            <p style="font-size: 14px; color: #4B5563; margin-bottom: 20px;">This will permanently delete all your generated invoices, client history, and company configurations. This action cannot be undone.</p>
+            
+            <div style="text-align: left; margin: 20px 0; background: #fef2f2; padding: 10px; border-radius: 4px; border: 1px solid #fca5a5;">
+                <input type="checkbox" id="reset-confirm-checkbox" onchange="toggleResetBtn(this)">
+                <label for="reset-confirm-checkbox" style="font-size: 13px; color: #991b1b; font-weight: bold; cursor: pointer;">I understand that all my data will be permanently deleted.</label>
+            </div>
+            
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button onclick="document.getElementById('reset-modal').style.display='none'" style="padding: 10px 20px; border: none; background: #6c757d; color: white; border-radius: 4px; cursor: pointer; font-weight: bold;">Cancel</button>
+                <button id="btn-confirm-reset" onclick="performReset()" style="padding: 10px 20px; border: none; background: #dc3545; color: white; border-radius: 4px; cursor: not-allowed; opacity: 0.5; font-weight: bold;" disabled>Factory Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleResetBtn(checkbox) {
+            const btn = document.getElementById('btn-confirm-reset');
+            if (checkbox.checked) {
+                btn.disabled = false;
+                btn.style.opacity = "1";
+                btn.style.cursor = "pointer";
+            } else {
+                btn.disabled = true;
+                btn.style.opacity = "0.5";
+                btn.style.cursor = "not-allowed";
+            }
+        }
+
+        async function performReset() {
+            try {
+                const res = await fetch('/api/reset', { method: 'POST' });
+                const data = await res.json();
+                if (data.success) {
+                    window.location.href = "/setup";
+                } else {
+                    alert("Error resetting: " + data.error);
+                }
+            } catch (e) {
+                alert("Error connecting to server.");
+            }
+        }
     </script>
 </body>
 </html>

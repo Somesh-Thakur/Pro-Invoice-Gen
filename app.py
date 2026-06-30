@@ -1,10 +1,13 @@
 import os
 import sys
 import json
-import pandas as pd
+import openpyxl
+from openpyxl import Workbook, load_workbook
 import requests
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify, redirect, url_for, send_file
+import webbrowser
+from threading import Timer
 
 CURRENT_VERSION = "v1.0.0"
 
@@ -27,17 +30,18 @@ def get_config():
 
 def init_db(config):
     if not os.path.exists(DB_FILE):
-        with pd.ExcelWriter(DB_FILE, engine='openpyxl') as writer:
-            for company in config:
-                df = pd.DataFrame(columns=[
-                    "Invoice No", "Date", "Client Name", "Client GSTN", "Base Amount",
-                    "CGST", "SGST", "Total Amount", "Type", "Template", "Status"
-                ])
-                df.to_excel(writer, sheet_name=company['shortName'], index=False)
-            
-            # Create Clients sheet
-            clients_df = pd.DataFrame(columns=["Client Name", "Address", "GSTIN", "PAN", "Phone"])
-            clients_df.to_excel(writer, sheet_name="Clients", index=False)
+        wb = Workbook()
+        # Remove default sheet
+        wb.remove(wb.active)
+        for company in config:
+            ws = wb.create_sheet(title=company['shortName'])
+            ws.append([
+                "Invoice No", "Date", "Client Name", "Client GSTN", "Base Amount",
+                "CGST", "SGST", "Total Amount", "Type", "Template", "Status"
+            ])
+        ws_clients = wb.create_sheet(title="Clients")
+        ws_clients.append(["Client Name", "Address", "GSTIN", "PAN", "Phone"])
+        wb.save(DB_FILE)
 
 @app.route('/')
 def index():
@@ -65,19 +69,22 @@ def api_config():
 @app.route('/api/invoice-number/<short_name>')
 def get_invoice_number(short_name):
     try:
-        df = pd.read_excel(DB_FILE, sheet_name=short_name)
-        # Filter out Proformas to find max invoice number
-        real_invoices = df[~df['Invoice No'].astype(str).str.startswith('PROFORMA', na=False)]
-        
-        if real_invoices.empty:
+        wb = load_workbook(DB_FILE, data_only=True)
+        if short_name not in wb.sheetnames:
             return jsonify({"next_number": "001"})
-            
-        # Extract highest integer
-        numbers = real_invoices['Invoice No'].astype(str).str.extract(r'(\d+)').dropna()
-        if numbers.empty:
-             return jsonify({"next_number": "001"})
-             
-        max_num = numbers[0].astype(int).max()
+        ws = wb[short_name]
+        
+        max_num = 0
+        for row in ws.iter_rows(min_row=2, values_only=True):
+            inv_no_str = str(row[0]) if row[0] else ""
+            if inv_no_str and not inv_no_str.startswith("PROFORMA"):
+                import re
+                match = re.search(r'\d+', inv_no_str)
+                if match:
+                    num = int(match.group())
+                    if num > max_num:
+                        max_num = num
+        
         next_num = max_num + 1
         return jsonify({"next_number": f"{next_num:03d}"})
     except Exception as e:
@@ -94,73 +101,78 @@ def save_invoice():
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
         invoice_no = f"PROFORMA-{timestamp}"
 
-    new_row = {
-        "Invoice No": invoice_no,
-        "Date": data.get('date'),
-        "Client Name": data.get('client_name'),
-        "Client GSTN": data.get('client_gstn'),
-        "Base Amount": data.get('base_amount'),
-        "CGST": data.get('cgst', 0),
-        "SGST": data.get('sgst', 0),
-        "Total Amount": data.get('total_amount'),
-        "Type": "Proforma" if is_proforma else "Tax Invoice",
-        "Template": data.get('template'),
-        "Status": "Saved"
-    }
+    new_row = [
+        invoice_no,
+        data.get('date'),
+        data.get('client_name'),
+        data.get('client_gstn'),
+        data.get('base_amount'),
+        data.get('cgst', 0),
+        data.get('sgst', 0),
+        data.get('total_amount'),
+        "Proforma" if is_proforma else "Tax Invoice",
+        data.get('template'),
+        "Saved"
+    ]
     
     try:
-        # We need to append to the specific sheet, which means rewriting the excel file preserving other sheets
-        with pd.ExcelWriter(DB_FILE, engine='openpyxl', mode='a', if_sheet_exists='overlay') as writer:
-            # Append Invoice
-            df = pd.read_excel(DB_FILE, sheet_name=short_name)
-            new_df = pd.DataFrame([new_row])
-            df = pd.concat([df, new_df], ignore_index=True)
-            df.to_excel(writer, sheet_name=short_name, index=False)
+        wb = load_workbook(DB_FILE)
+        if short_name not in wb.sheetnames:
+            ws = wb.create_sheet(title=short_name)
+            ws.append([
+                "Invoice No", "Date", "Client Name", "Client GSTN", "Base Amount",
+                "CGST", "SGST", "Total Amount", "Type", "Template", "Status"
+            ])
+        wb[short_name].append(new_row)
+        
+        client_name = data.get('client_name', '').strip()
+        if client_name:
+            if "Clients" not in wb.sheetnames:
+                ws_clients = wb.create_sheet(title="Clients")
+                ws_clients.append(["Client Name", "Address", "GSTIN", "PAN", "Phone"])
             
-            # Manage Client Auto-Fill (Append if new)
-            client_name = data.get('client_name', '').strip()
-            if client_name:
-                try:
-                    clients_df = pd.read_excel(DB_FILE, sheet_name="Clients")
-                except ValueError:
-                    clients_df = pd.DataFrame(columns=["Client Name", "Address", "GSTIN", "PAN", "Phone"])
+            ws_clients = wb["Clients"]
+            client_exists = False
+            for row in ws_clients.iter_rows(min_row=2, values_only=True):
+                if row[0] == client_name:
+                    client_exists = True
+                    break
+            
+            if not client_exists:
+                ws_clients.append([
+                    client_name,
+                    data.get('client_address', ''),
+                    data.get('client_gstn', ''),
+                    data.get('client_pan', ''),
+                    data.get('client_phone', '')
+                ])
                 
-                if client_name not in clients_df['Client Name'].values:
-                    new_client_row = {
-                        "Client Name": client_name,
-                        "Address": data.get('client_address', ''),
-                        "GSTIN": data.get('client_gstn', ''),
-                        "PAN": data.get('client_pan', ''),
-                        "Phone": data.get('client_phone', '')
-                    }
-                    clients_df = pd.concat([clients_df, pd.DataFrame([new_client_row])], ignore_index=True)
-                    clients_df.to_excel(writer, sheet_name="Clients", index=False)
-            
+        wb.save(DB_FILE)
+        wb.close()
         return jsonify({"success": True, "invoice_no": invoice_no})
     except PermissionError:
         return jsonify({"error": "Please close the Excel database file before saving."}), 400
     except Exception as e:
-        # If file doesn't exist or is corrupted, try creating it fresh for that sheet
-        try:
-             # Try appending using standard mode if overlay fails due to file not existing properly yet
-             df = pd.read_excel(DB_FILE, sheet_name=short_name)
-             new_df = pd.DataFrame([new_row])
-             df = pd.concat([df, new_df], ignore_index=True)
-             with pd.ExcelWriter(DB_FILE, engine='openpyxl', mode='a', if_sheet_exists='replace') as writer:
-                 df.to_excel(writer, sheet_name=short_name, index=False)
-             return jsonify({"success": True, "invoice_no": invoice_no})
-        except PermissionError:
-             return jsonify({"error": "Please close the Excel database file before saving."}), 400
-        except Exception as inner_e:
-             return jsonify({"error": str(inner_e)}), 500
+        return jsonify({"error": str(e)}), 500
 
 @app.route('/api/clients')
 def get_clients():
     try:
-        df = pd.read_excel(DB_FILE, sheet_name="Clients")
-        df = df.fillna('')
-        return jsonify(df.to_dict(orient='records'))
-    except Exception as e:
+        wb = load_workbook(DB_FILE, data_only=True)
+        if "Clients" not in wb.sheetnames:
+            return jsonify([])
+        ws = wb["Clients"]
+        clients = []
+        headers = [cell.value for cell in ws[1]]
+        for row in ws.iter_rows(min_row=2, values_only=True):
+            if row[0]: 
+                client_dict = {}
+                for i, header in enumerate(headers):
+                    val = row[i]
+                    client_dict[header] = val if val is not None else ""
+                clients.append(client_dict)
+        return jsonify(clients)
+    except Exception:
         return jsonify([])
 
 @app.route('/api/history')
@@ -169,13 +181,22 @@ def get_history():
     if not short_name:
          return jsonify([])
     try:
-        df = pd.read_excel(DB_FILE, sheet_name=short_name)
-        # Sort by most recent first (assuming appending means last row is most recent)
-        df = df.iloc[::-1]
-        # Fill NaN with empty string for JSON serialization
-        df = df.fillna('')
-        return jsonify(df.to_dict(orient='records'))
-    except Exception as e:
+        wb = load_workbook(DB_FILE, data_only=True)
+        if short_name not in wb.sheetnames:
+            return jsonify([])
+        ws = wb[short_name]
+        history = []
+        headers = [cell.value for cell in ws[1]]
+        for row in ws.iter_rows(min_row=2, values_only=True):
+            if row[0]:
+                record = {}
+                for i, header in enumerate(headers):
+                    val = row[i]
+                    record[header] = val if val is not None else ""
+                history.append(record)
+        history.reverse()
+        return jsonify(history)
+    except Exception:
         return jsonify([])
 
 @app.route('/api/export')
@@ -184,6 +205,17 @@ def export_excel():
         return send_file(DB_FILE, as_attachment=True)
     except Exception as e:
         return str(e)
+
+@app.route('/api/reset', methods=['POST'])
+def reset_app():
+    try:
+        if os.path.exists(DB_FILE):
+            os.remove(DB_FILE)
+        if os.path.exists(CONFIG_FILE):
+            os.remove(CONFIG_FILE)
+        return jsonify({"success": True})
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)})
 
 @app.route('/api/check-update')
 def check_update():
@@ -206,4 +238,5 @@ def check_update():
     return jsonify({"update_available": False})
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    Timer(1.5, lambda: webbrowser.open('http://127.0.0.1:5000/')).start()
+    app.run(debug=False, port=5000)

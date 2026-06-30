@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+DB_FILE.xlsx
+Invoices_Database.xlsx
+user_config.json
+dist/
+output/
+build/
+*.zip
+*.log
